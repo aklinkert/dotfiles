@@ -46,13 +46,37 @@ Done when every one of these four is answered "none" or named with its file.
 bash scripts/list-prs.sh <owner | owner/repo | pr-url> ... > "$SCRATCH/prs.jsonl"
 ```
 
-An unknown `owner/repo` yields zero lines, not an error: confirm the name before reporting "no PRs". For each PR, first match wins:
+An unknown `owner/repo` yields zero lines, not an error: confirm the name before reporting "no PRs".
+
+**The work list comes from GitHub, every time.** Build it with `list-prs.sh` at the start of every pass and again before every merge batch. Never build it from a merge bot's dashboard, projection or earlier snapshot (on timetoact.ghe.com: `conformity_renovate_prs`, `conformity_renovate_repos`, https://dev-platform.os.cpl.ai/renovate). Those show only the repos the bot scans, as of its last run: they miss new PRs, PRs in repos outside its scope, and still list merged PRs as open. A user-named subset ("the denylisted repos", "these four repos") narrows the review, not the inventory: list the whole org, then report every PR outside the subset that nobody will merge.
+
+### Who merges it (hosts with a merge sweep)
+
+On timetoact.ghe.com the dev-platform sweep may merge some PRs. Save its latest run (`conformity_renovate_sweep`, no arguments; the tool writes large output to a file: copy that path) and join:
+
+```sh
+bash scripts/coverage.sh "$SCRATCH/prs.jsonl" "$SCRATCH/sweep.json" > "$SCRATCH/coverage.tsv"
+```
+
+Column 7 is the owner: `renovate`, `sweep`, `us` or `fix`. Read stderr: a run with `cleared=0` or an error such as `fanout soak: every cleared PR is capped` merged nothing, so nothing is left to it. Known permanent gaps (as of 2026-12-02):
+
+- Repos outside the sweep's scope have no decision at all: `clp-internal-shared/renovate`, `clp-internal-general/dev-platform`. They are always ours.
+- `too_new` on internal `actions` / `workflows` / `terraform-modules` pins never ages out: a new upstream release every few hours resets the 24h clock. `coverage.sh` treats `too_new` on a PR older than 48h as ours.
+- `evidence_missing` on nested `clp-internal-shared/actions` moves is a sweep bug (it resolves the default branch as `main`; it is `dev`). Permanent.
+- `evidence_shows_change`, `blocked_no_substantive_check`, `update_type_major`, `ai_review_rejected`, `onboarding_not_opted_in`, `self_scope_path`, `repo_denylisted` are permanent.
+
+### Bucket
+
+For each PR, first match wins:
 
 1. Draft, conflict (`mergeable == CONFLICTING`), hold label, `changes requested`, `foreignCommitAuthors` non-empty, `filesTruncated` or `commitsTruncated` → `BLOCKED`.
 2. `checks.failing` non-empty → `BLOCKED`. Run `bash scripts/failed-logs.sh <url>` and name the root cause, not the job (e.g. "sha256 not bumped with version", "asdf 0.16 removed asdf.sh").
 3. `checks.pending` non-empty → note "checks running"; decide after `wait-checks.sh` (step 5).
 4. `automerge == true` and green → `SKIP (Renovate automerges)`.
-5. Everything else → review (step 3).
+5. Owner `sweep` in `coverage.tsv` → `SKIP (sweep merges)`.
+6. Everything else → review (step 3).
+
+Done when the report accounts for every line of `prs.jsonl`, with the count stated: "N open Renovate PRs, N reviewed, N skipped (who), N blocked".
 
 ## 3. Review each candidate
 

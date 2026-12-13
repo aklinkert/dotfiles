@@ -252,7 +252,25 @@ function set_git_author {
   export GIT_COMMITTER_EMAIL="$email"
   export GIT_AUTHOR_NAME="$name"
   export GIT_AUTHOR_EMAIL="$email"
-  export GIT_COMMIT_GPG_KEY_ID="$email"
+  # every author email has its own GPG key UID, so the email selects the key
+  git_config_env user.signingkey "$email"
+}
+
+# Set a git config value for this environment only (GIT_CONFIG_COUNT/KEY_n/VALUE_n).
+# Overwrites the key if a parent .envrc (source_up) already set it, else appends.
+function git_config_env {
+  local key="$1" value="$2" i count="${GIT_CONFIG_COUNT:-0}"
+
+  for ((i = 0; i < count; i++)); do
+    local k="GIT_CONFIG_KEY_$i"
+    if [[ "${!k}" == "$key" ]]; then
+      export "GIT_CONFIG_VALUE_$i=$value"
+      return
+    fi
+  done
+
+  export "GIT_CONFIG_KEY_$count=$key" "GIT_CONFIG_VALUE_$count=$value"
+  export GIT_CONFIG_COUNT=$((count + 1))
 }
 
 function asdf-install-plugins {

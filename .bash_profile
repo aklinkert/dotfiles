@@ -35,7 +35,9 @@ if [[ $- = *i* ]]; then
 fi
 
 # direnv integration
-eval "$(direnv hook bash)"
+if command -v direnv >/dev/null 2>&1; then
+  eval "$(direnv hook bash)"
+fi
 
 # iTerm2 shell integration (bash)
 test -e "${HOME}/.iterm2_shell_integration.bash" && source "${HOME}/.iterm2_shell_integration.bash"
@@ -51,3 +53,6 @@ done
 export PATH="$PATH:/Users/alex/.lmstudio/bin"
 # End of LM Studio CLI section
 
+if [ -f "${HOME}/.envrc" ]; then 
+    source "${HOME}/.envrc"
+fi

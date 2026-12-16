@@ -21,9 +21,6 @@ export LP_ENABLE_AWS_PROFILE=0
 export LP_ENABLE_KUBECONTEXT=0
 export LP_PS1
 
-# Docker configuration
-export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
-
 # Silence bash deprecation warning on macOS
 export BASH_SILENCE_DEPRECATION_WARNING=1
 

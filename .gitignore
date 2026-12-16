@@ -6,3 +6,6 @@
 # machine-local command symlinks (point to ~/.ccs), not portable
 .claude/commands/ccs
 .claude/commands/ccs.md
+
+# machine-local skill symlink (points outside repo)
+.claude/skills/security-assessment
